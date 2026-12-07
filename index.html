@@ -138,8 +138,8 @@
     <div class="rangee">
       <div class="champ">
         <label for="ssid">Réseau Wi-Fi</label>
-        <input id="ssid" list="reseaux" autocomplete="off" placeholder="nom du réseau">
-        <datalist id="reseaux"></datalist>
+        <select id="reseaux" style="width:100%"><option value="">Clique « Chercher les réseaux »</option><option value="*">Autre réseau (caché)…</option></select>
+        <input id="ssid" autocomplete="off" placeholder="nom exact du réseau" style="margin-top:8px" hidden>
       </div>
       <button id="scanner" class="second" style="align-self:flex-end">Chercher les réseaux</button>
     </div>
@@ -376,9 +376,11 @@ $("scanner").onclick = async () => {
     await a;
     const noms = [...new Map(vus.map((l) => { const m = l.match(/^reseau (-?\d+) (\S+) (.*)$/); return [m[3], m]; })).values()]
       .filter((m) => m[3]).sort((x, y) => y[1] - x[1]);
-    $("reseaux").innerHTML = noms.map((m) => `<option value="${m[3].replace(/"/g, "&quot;")}">${m[1]} dBm, ${m[2]}</option>`).join("");
-    $("etatReglages").textContent = `${noms.length} réseau(x) trouvé(s) : choisis dans le champ.`;
-    if (noms[0] && !$("ssid").value) $("ssid").value = noms[0][3];
+    const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    $("reseaux").innerHTML = noms.map((m) => `<option value="${esc(m[3])}">${esc(m[3])} · ${m[1]} dBm${m[2] === "ouvert" ? " · ouvert" : ""}</option>`).join("")
+      + `<option value="*">Autre réseau (caché)…</option>`;
+    $("reseaux").dispatchEvent(new Event("change"));
+    $("etatReglages").textContent = `${noms.length} réseau(x) trouvé(s) : choisis dans la liste.`;
   } catch { $("etatReglages").textContent = "Pas de réponse au scan."; }
   $("scanner").disabled = false;
 };
@@ -388,8 +390,10 @@ async function regler(cle, val) {
   if (r.startsWith("erreur")) throw new Error(r.slice(7));
 }
 
+$("reseaux").onchange = () => { $("ssid").hidden = $("reseaux").value !== "*"; };
 $("enregistrer").onclick = async () => {
-  const ssid = $("ssid").value.trim(), mdp = $("mdpWifi").value, code = $("code").value.trim();
+  const choix = $("reseaux").value;
+  const ssid = choix === "*" ? $("ssid").value.trim() : choix, mdp = $("mdpWifi").value, code = $("code").value.trim();
   const etat = $("etatReglages");
   if (code && !/^\d{4,8}$/.test(code)) { etat.textContent = "Le code doit avoir 4 à 8 chiffres."; return; }
   $("enregistrer").disabled = true;
