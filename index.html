@@ -9,20 +9,30 @@
      La couleur ne sert qu'aux états ; tout le reste est matière. */
   :root { --fond-haut:#040507; --fond-bas:#08090D; --verre:rgba(255,255,255,.045); --filet:rgba(255,255,255,.12);
           --texte:#F2F3F5; --pale:#9298A2; --saphir:#3D6BFF; --saphir-clair:#8FB0FF; --halo:#0B2A9E;
-          --ambre:#FFB43C; --ok:#3DDC84; --mal:#FF4D4D; }
+          --ambre:#FFB43C; --ok:#3DDC84; --mal:#FF4D4D;
+          --halo-fond:rgba(11,42,158,.55); --coeur:#050608; --champ:rgba(0,0,0,.35); --console:rgba(0,0,0,.45); --console-texte:#b9c0cc;
+          --ombre:rgba(0,0,0,.6); --apple-fond:#fff; --apple-texte:#000; color-scheme:dark; }
+  /* Thème clair (aluminium brossé), comme l'app : il suit le réglage du système. */
+  @media (prefers-color-scheme: light) {
+    :root { --fond-haut:#EEF0F3; --fond-bas:#D3D7DD; --verre:rgba(255,255,255,.55); --filet:rgba(10,12,17,.12);
+            --texte:#0A0C11; --pale:#474D57; --saphir:#1A37B8; --saphir-clair:#2E54F0; --halo:#9DB0F5;
+            --ambre:#B07612; --ok:#1E8E4E; --mal:#C21F1F;
+            --halo-fond:rgba(157,176,245,.6); --coeur:#E9EBEE; --champ:rgba(255,255,255,.7); --console:#0A0C11; --console-texte:#b9c0cc;
+            --ombre:rgba(0,0,0,.2); --apple-fond:#000; --apple-texte:#fff; color-scheme:light; }
+  }
   * { box-sizing:border-box; } [hidden] { display:none !important; }
   html { background:var(--fond-haut); }
   body { margin:0; min-height:100vh; color:var(--texte); font:15px/1.5 -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
-         background:radial-gradient(520px 420px at 30% 8%, rgba(11,42,158,.55), transparent 70%),
+         background:radial-gradient(520px 420px at 30% 8%, var(--halo-fond), transparent 70%),
                     linear-gradient(var(--fond-haut), var(--fond-bas) 50%, var(--fond-haut)); background-attachment:fixed; }
   main { max-width:760px; margin:0 auto; padding:28px 20px 60px; }
 
   /* Le logo : anneau d'acier poli, point de saphir (l'icône de l'app). */
   .logo { position:relative; width:var(--t,120px); aspect-ratio:1; border-radius:50%;
           background:conic-gradient(from 135deg, #5E636C, #F7F8FA, #9399A2, #262A31, #E1E4E8, #7A808A, #5E636C);
-          box-shadow:0 20px 60px rgba(0,0,0,.6); flex:none; }
+          box-shadow:0 20px 60px var(--ombre); flex:none; }
   .logo::before { content:""; position:absolute; inset:4.2%; border-radius:50%;
-          background:radial-gradient(circle, rgba(61,107,255,.28), transparent 42%), #050608; }
+          background:radial-gradient(circle, rgba(61,107,255,.28), transparent 42%), var(--coeur); }
   .logo::after { content:""; position:absolute; inset:45.8%; border-radius:50%; background:var(--saphir);
           box-shadow:0 0 calc(var(--t,120px) * .07) var(--saphir); }
   .marque { font-weight:600; letter-spacing:.01em; } .marque i { font-style:normal; color:var(--saphir); }
@@ -32,7 +42,7 @@
   #accueil { min-height:calc(100vh - 88px); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:22px; }
   .mot { font-weight:300; font-size:34px; letter-spacing:.29em; padding-left:.29em; }
   #accueil p { color:var(--pale); max-width:420px; margin:0; }
-  .apple { display:inline-flex; align-items:center; gap:10px; background:#fff; color:#000; border-radius:999px;
+  .apple { display:inline-flex; align-items:center; gap:10px; background:var(--apple-fond); color:var(--apple-texte); border-radius:999px;
            padding:14px 28px; font:600 16px -apple-system, sans-serif; min-width:280px; justify-content:center; }
   .apple svg { width:17px; height:20px; }
   .pied { color:var(--pale); font-size:12px; }
@@ -48,7 +58,7 @@
            border-radius:999px; padding:10px 18px; font:600 14px inherit; cursor:pointer; }
   button.second { background:var(--verre); color:var(--texte); border:1px solid var(--filet); }
   button:disabled { opacity:.35; cursor:default; }
-  input, select { background:rgba(0,0,0,.35); color:var(--texte); border:1px solid var(--filet); border-radius:10px; padding:9px 10px; font:inherit; }
+  input, select { background:var(--champ); color:var(--texte); border:1px solid var(--filet); border-radius:10px; padding:9px 10px; font:inherit; }
   input { width:100%; } input:focus, select:focus { outline:none; border-color:var(--saphir); }
   label { display:block; color:var(--pale); font-size:13px; margin:12px 0 4px; }
   .champ { flex:1; min-width:220px; }
@@ -64,8 +74,8 @@
   table { width:100%; border-collapse:collapse; margin-top:12px; }
   td { padding:6px 0; border-bottom:1px solid var(--filet); } td:first-child { color:var(--pale); width:40%; }
   .oui { color:var(--ok); } .non { color:var(--mal); }
-  pre { background:rgba(0,0,0,.45); border:1px solid var(--filet); border-radius:12px; padding:10px; height:200px; overflow:auto;
-        font:12px/1.4 ui-monospace, Menlo, monospace; color:#b9c0cc; margin:12px 0 0; white-space:pre-wrap; }
+  pre { background:var(--console); border:1px solid var(--filet); border-radius:12px; padding:10px; height:200px; overflow:auto;
+        font:12px/1.4 ui-monospace, Menlo, monospace; color:var(--console-texte); margin:12px 0 0; white-space:pre-wrap; }
 </style>
 </head>
 <body>
