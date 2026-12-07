@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula:Home, mise en service</title>
+<style>
+  :root { --fond:#0f1115; --carte:#181b22; --ligne:#2a2f3a; --texte:#e8eaf0; --pale:#9aa1b0;
+          --accent:#ff8a1f; --ok:#3ecf72; --mal:#ff5a5a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fond); color:var(--texte); font:15px/1.5 -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; } h1 span { color:var(--accent); }
+  .sous { color:var(--pale); margin:0 0 28px; }
+  section { background:var(--carte); border:1px solid var(--ligne); border-radius:12px; padding:18px 20px; margin-bottom:16px; }
+  section.inactif { opacity:.45; pointer-events:none; }
+  h2 { font-size:16px; margin:0 0 12px; display:flex; gap:10px; align-items:center; }
+  h2 .n { background:var(--accent); color:#000; border-radius:50%; width:24px; height:24px; display:grid; place-items:center; font-size:13px; }
+  button { background:var(--accent); color:#000; border:0; border-radius:8px; padding:9px 16px; font:600 14px inherit; cursor:pointer; }
+  button.second { background:transparent; color:var(--texte); border:1px solid var(--ligne); }
+  button:disabled { opacity:.4; cursor:default; }
+  input { background:var(--fond); color:var(--texte); border:1px solid var(--ligne); border-radius:8px; padding:8px; font:inherit; width:100%; }
+  label { display:block; color:var(--pale); font-size:13px; margin:12px 0 4px; }
+  .champ { flex:1; min-width:220px; }
+  .test { display:flex; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--ligne); }
+  .pastille { width:12px; height:12px; border-radius:50%; background:var(--ligne); flex:none; }
+  .pastille.oui { background:var(--ok); } .pastille.non { background:var(--mal); } .pastille.encours { background:var(--accent); }
+  .test b { width:150px; font-weight:600; } .test span { color:var(--pale); font-size:13px; }
+  select { background:var(--fond); color:var(--texte); border:1px solid var(--ligne); border-radius:8px; padding:8px; font:inherit; }
+  .rangee { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .note { color:var(--pale); font-size:13px; margin:10px 0 0; }
+  .alerte { color:var(--mal); }
+  progress { width:100%; height:10px; accent-color:var(--accent); margin-top:12px; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td { padding:5px 0; border-bottom:1px solid var(--ligne); } td:first-child { color:var(--pale); width:40%; }
+  .oui { color:var(--ok); } .non { color:var(--mal); }
+  pre { background:#0a0c10; border:1px solid var(--ligne); border-radius:8px; padding:10px; height:200px; overflow:auto; font:12px/1.4 ui-monospace, Menlo, monospace; color:#b9c0cc; margin:12px 0 0; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nebula<span>:</span>Home</h1>
+  <p class="sous">Mise en service d'un boîtier : flash, réglages et tests par le câble USB.</p>
+  <p id="navigateur" class="alerte" hidden>Ce navigateur ne parle pas au port USB. Ouvre cette page dans Chrome ou Edge, sur Mac ou Windows.</p>
+
+  <section id="s1">
+    <h2><span class="n">1</span> Connexion</h2>
+    <div class="rangee">
+      <button id="apple">Se connecter avec Apple</button>
+      <button id="deconnexion" class="second" hidden>Se déconnecter</button>
+      <span id="qui" class="note"></span>
+    </div>
+  </section>
+
+  <section id="s2" class="inactif">
+    <h2><span class="n">2</span> Produit</h2>
+    <div class="rangee">
+      <select id="produit">
+        <option value="alarme-dsc">Alarme DSC (Keybus)</option>
+        <option value="alarme-vista">Alarme Honeywell VISTA (ECP)</option>
+        <option value="garage">Porte de garage</option>
+      </select>
+      <span id="versionPubliee" class="note"></span>
+    </div>
+  </section>
+
+  <section id="s3" class="inactif">
+    <h2><span class="n">3</span> Carte et firmware</h2>
+    <div class="rangee">
+      <button id="brancher">Connecter la carte</button>
+      <button id="flasher" disabled>Flasher</button>
+      <button id="sansFlash" class="second" disabled>Garder le firmware présent</button>
+    </div>
+    <p class="note">Le flash complet efface aussi les réglages de la carte (Wi-Fi, compte, iPhones). Pour une carte déjà installée, garde le firmware présent : elle se met à jour seule par le nuage.</p>
+    <progress id="progression" value="0" max="100" hidden></progress>
+    <p id="etatFlash" class="note"></p>
+  </section>
+
+  <section id="s4" class="inactif">
+    <h2><span class="n">4</span> Le boîtier</h2>
+    <div class="rangee">
+      <button id="lireInfo">Relire</button>
+    </div>
+    <table id="info"></table>
+    <pre id="journal"></pre>
+  </section>
+
+  <section id="s5" class="inactif">
+    <h2><span class="n">5</span> Réglages</h2>
+    <div class="rangee">
+      <div class="champ">
+        <label for="ssid">Réseau Wi-Fi</label>
+        <input id="ssid" list="reseaux" autocomplete="off" placeholder="nom du réseau">
+        <datalist id="reseaux"></datalist>
+      </div>
+      <button id="scanner" class="second" style="align-self:flex-end">Chercher les réseaux</button>
+    </div>
+    <label for="mdpWifi">Mot de passe Wi-Fi</label>
+    <input id="mdpWifi" type="password" autocomplete="off">
+    <div id="blocCode">
+      <label for="code">Code d'utilisateur de l'alarme (4 à 8 chiffres, jamais le code installateur)</label>
+      <input id="code" type="password" inputmode="numeric" autocomplete="off">
+    </div>
+    <p class="note">Laisse un champ vide pour garder la valeur déjà enregistrée sur la carte. Les valeurs ne sont jamais relues ni affichées.</p>
+    <div class="rangee" style="margin-top:12px">
+      <button id="enregistrer">Enregistrer et connecter</button>
+      <span id="etatReglages" class="note" style="margin:0"></span>
+    </div>
+  </section>
+
+  <section id="s5b" class="inactif">
+    <h2><span class="n">6</span> Réclamation</h2>
+    <p class="note" style="margin-top:0">Crée le compte du boîtier dans le nuage et le lui remet par le câble. Le boîtier est à ton nom jusqu'à ce que le client l'installe avec son app : tant qu'aucun iPhone n'est appairé, il le reprend, avec sa maison.</p>
+    <div class="rangee">
+      <div class="champ"><label for="maisonNom">Maison (client)</label><input id="maisonNom" placeholder="ex. Famille Tremblay"></div>
+      <div class="champ"><label for="boitierNom">Nom du boîtier</label><input id="boitierNom" placeholder="Alarme"></div>
+    </div>
+    <div class="rangee" style="margin-top:12px">
+      <button id="reclamer">Réclamer le boîtier</button>
+      <span id="etatReclamation" class="note" style="margin:0"></span>
+    </div>
+  </section>
+
+  <section id="s6" class="inactif">
+    <h2><span class="n">7</span> Tests</h2>
+    <div id="tests"></div>
+    <div class="rangee" style="margin-top:12px"><button id="tester">Lancer les tests</button></div>
+    <p class="note">Le test du nuage exige un boîtier réclamé (étape 6) et connecté au Wi-Fi.</p>
+  </section>
+</main>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { ESPLoader, Transport } from "https://esm.sh/esptool-js@0.7.1";
+
+const SUPABASE = "https://qulxkvgxbusbaihvwbhr.supabase.co";
+// Clé publique (anon) : les droits viennent de RLS, rien de secret ici.
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1bHhrdmd4YnVzYmFpaHZ3YmhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNTcyNzcsImV4cCI6MjEwODYzMzI3N30.zM-2HxqyScGFI5yoQArqx2E-8eZtQjcnmmk48DOk5AQ";
+const FIRMWARE = `${SUPABASE}/storage/v1/object/public/home-firmware`;
+const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);  // essai sur ce Mac, sans Apple
+
+const sb = createClient(SUPABASE, ANON);
+const $ = (id) => document.getElementById(id);
+const activer = (id, oui = true) => $(id).classList.toggle("inactif", !oui);
+
+let port = null, manifeste = null, lecteur = null, tampon = "", attentes = [];
+
+if (!("serial" in navigator)) $("navigateur").hidden = false;
+
+// ── 1. Connexion ─────────────────────────────────────────────────────────────
+async function majSession() {
+  const { data: { session } } = await sb.auth.getSession();
+  const connecte = !!session || LOCAL;
+  $("apple").hidden = !!session;
+  $("deconnexion").hidden = !session;
+  $("qui").textContent = session ? (session.user.email || "connecté") : (LOCAL ? "essai local, sans compte" : "");
+  activer("s2", connecte); activer("s3", connecte);
+  if (connecte) chargerManifeste();
+}
+$("apple").onclick = () => sb.auth.signInWithOAuth({ provider: "apple", options: { redirectTo: location.href.split("#")[0] } });
+$("deconnexion").onclick = async () => { await sb.auth.signOut(); majSession(); };
+sb.auth.onAuthStateChange(() => majSession());
+
+// ── 2. Produit ───────────────────────────────────────────────────────────────
+async function chargerManifeste() {
+  const p = $("produit").value;
+  manifeste = null;
+  $("versionPubliee").textContent = "…";
+  try {
+    const r = await fetch(`${FIRMWARE}/${p}/manifest.json`, { cache: "no-store" });
+    manifeste = await r.json();
+    $("versionPubliee").textContent = `version publiée : ${manifeste.version}`;
+  } catch { $("versionPubliee").textContent = "manifeste introuvable"; }
+  majBoutons();
+}
+$("produit").onchange = chargerManifeste;
+
+// ── 3. Carte et firmware ─────────────────────────────────────────────────────
+function majBoutons() {
+  $("flasher").disabled = !port || !manifeste;
+  $("sansFlash").disabled = !port;
+}
+
+$("brancher").onclick = async () => {
+  try { port = await navigator.serial.requestPort(); } catch { return; }
+  $("etatFlash").textContent = "Carte choisie.";
+  majBoutons();
+};
+
+$("flasher").onclick = async () => {
+  if (!confirm(`Flasher ${manifeste.produit} ${manifeste.version} ? Les réglages de la carte seront effacés.`)) return;
+  await fermerConsole();
+  $("flasher").disabled = $("sansFlash").disabled = true;
+  const bar = $("progression"); bar.hidden = false; bar.value = 0;
+  try {
+    $("etatFlash").textContent = "Téléchargement du firmware…";
+    const r = await fetch(`${FIRMWARE}/${manifeste.produit}/${manifeste.complet}`);
+    if (!r.ok) throw new Error("firmware introuvable");
+    const image = new Uint8Array(await r.arrayBuffer());
+
+    $("etatFlash").textContent = "Connexion à la puce…";
+    const transport = new Transport(port, true);
+    const esp = new ESPLoader({ transport, baudrate: 460800, terminal: { clean() {}, writeLine() {}, write() {} } });
+    const puce = await esp.main();
+    // L'ESP32 classique (D0WD, D0WDQ6, PICO…) ; pas les S2, S3, C3, C6, H2, P4.
+    if (!/^ESP32(-D|-PICO|$|\b(?!-))/.test(puce) || /^ESP32-[SCHP]\d/.test(puce)) throw new Error(`puce inattendue : ${puce}`);
+
+    $("etatFlash").textContent = `${puce} : écriture…`;
+    await esp.writeFlash({
+      fileArray: [{ data: image, address: 0 }],
+      flashMode: "keep", flashFreq: "keep", flashSize: "keep", eraseAll: false, compress: true,
+      reportProgress: (_, fait, total) => { bar.value = (fait / total) * 100; },
+    });
+    await esp.after("hard_reset");
+    await transport.disconnect();
+    $("etatFlash").textContent = `Flashé : ${manifeste.produit} ${manifeste.version}.`;
+    await ouvrirConsole();
+  } catch (e) {
+    $("etatFlash").innerHTML = `<span class="alerte">Échec : ${e.message || e}</span>`;
+    try { await port.close(); } catch {}
+  }
+  majBoutons();
+};
+
+$("sansFlash").onclick = () => ouvrirConsole();
+
+// ── 4. Console NH ────────────────────────────────────────────────────────────
+// La console du boîtier n'écoute que 10 min après le démarrage : on le redémarre
+// en ouvrant le port (comme le bouton EN), puis on attend « console ouverte ».
+// Toujours redémarrer : à l'ouverture, Chrome lève DTR et RTS, ce qui tient la
+// puce en reset sur les cartes à reset automatique ; on les relâche nous-mêmes.
+async function ouvrirConsole() {
+  await fermerConsole();
+  await port.open({ baudRate: 115200 });
+  activer("s4"); activer("s5"); activer("s5b"); activer("s6");
+  lire();
+  await port.setSignals({ dataTerminalReady: false, requestToSend: true });
+  await new Promise((r) => setTimeout(r, 120));
+  await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+  try { await attendre((l) => l.startsWith("console ouverte"), 15000); } catch {}
+  await lireInfo();
+}
+
+async function fermerConsole() {
+  if (lecteur) { try { await lecteur.cancel(); } catch {} lecteur = null; }
+  if (port?.readable || port?.writable) { try { await port.close(); } catch {} }
+}
+
+async function lire() {
+  const dec = new TextDecoder();
+  lecteur = port.readable.getReader();
+  try {
+    for (;;) {
+      const { value, done } = await lecteur.read();
+      if (done) break;
+      tampon += dec.decode(value, { stream: true });
+      let i;
+      while ((i = tampon.indexOf("\n")) >= 0) {
+        const l = tampon.slice(0, i).replace(/\r$/, ""); tampon = tampon.slice(i + 1);
+        journal(l);
+        if (l.startsWith("NH> ")) {
+          const r = l.slice(4);
+          attentes = attentes.filter((a) => !(a.test(r) && (a.ok(r), true)));
+        }
+      }
+    }
+  } catch {} finally { try { lecteur?.releaseLock(); } catch {} }
+}
+
+// Le journal peut déborder (bruit du bus sans centrale) : on garde les 300 dernières
+// lignes et on ne redessine que 4 fois par seconde, sinon l'onglet se fige.
+let lignesJournal = [], dessinPrevu = false;
+function journal(l) {
+  lignesJournal.push(l);
+  if (lignesJournal.length > 600) lignesJournal = lignesJournal.slice(-300);
+  if (dessinPrevu) return;
+  dessinPrevu = true;
+  setTimeout(() => {
+    dessinPrevu = false;
+    lignesJournal = lignesJournal.slice(-300);
+    const pre = $("journal");
+    pre.textContent = lignesJournal.join("\n");
+    pre.scrollTop = pre.scrollHeight;
+  }, 250);
+}
+
+function attendre(test, ms = 4000) {
+  return new Promise((ok, non) => {
+    const a = { test, ok };
+    attentes.push(a);
+    setTimeout(() => { attentes = attentes.filter((x) => x !== a); non(new Error("pas de réponse")); }, ms);
+  });
+}
+
+async function envoyer(cmd, test, ms) {
+  const w = port.writable.getWriter();
+  await w.write(new TextEncoder().encode(cmd + "\n"));
+  w.releaseLock();
+  return attendre(test, ms);
+}
+
+async function lireInfo() {
+  let r;
+  try { r = await envoyer("NH info", (l) => l.startsWith("info ")); }
+  catch { $("info").innerHTML = `<tr><td colspan="2" class="alerte">Le boîtier ne répond pas. Firmware sans console (publié avant la 0.3.37), ou console fermée : clique « Relire » après un appui court sur BOOT.</td></tr>`; return; }
+  const v = Object.fromEntries(r.slice(5).split(" ").map((x) => x.split("=")));
+  const lignes = [
+    ["Produit", v.produit], ["Firmware", v.version], ["Adresse MAC", v.mac],
+    ["Wi-Fi réglé", v["wifi-regle"]], ["Code d'alarme réglé", v["code-regle"]], ["Compte (réclamé)", v.compte],
+    ["iPhones appairés", v.iphones ?? "?"], ["Wi-Fi connecté", v.wifi === "oui" ? `oui, ${v.ip} (${v.rssi} dBm)` : "non"], ["Nuage", v.nuage],
+  ];
+  $("info").innerHTML = lignes.map(([k, x]) =>
+    `<tr><td>${k}</td><td class="${/^oui/.test(x) ? "oui" : x === "non" ? "non" : ""}">${x ?? "?"}</td></tr>`).join("");
+  if (v.produit && v.produit !== $("produit").value)
+    $("info").innerHTML += `<tr><td colspan="2" class="alerte">Ce boîtier est un ${v.produit}, pas le produit choisi.</td></tr>`;
+}
+$("lireInfo").onclick = lireInfo;
+
+// ── 5. Réglages ──────────────────────────────────────────────────────────────
+$("scanner").onclick = async () => {
+  $("scanner").disabled = true;
+  const vus = [];
+  const a = attendre((l) => { if (l.startsWith("reseau ")) vus.push(l); return l.startsWith("scan fin"); }, 15000);
+  try {
+    await envoyer("NH wifi-scan", () => false, 100).catch(() => {});
+    await a;
+    const noms = [...new Map(vus.map((l) => { const m = l.match(/^reseau (-?\d+) (\S+) (.*)$/); return [m[3], m]; })).values()]
+      .filter((m) => m[3]).sort((x, y) => y[1] - x[1]);
+    $("reseaux").innerHTML = noms.map((m) => `<option value="${m[3].replace(/"/g, "&quot;")}">${m[1]} dBm, ${m[2]}</option>`).join("");
+    $("etatReglages").textContent = `${noms.length} réseau(x) trouvé(s) : choisis dans le champ.`;
+    if (noms[0] && !$("ssid").value) $("ssid").value = noms[0][3];
+  } catch { $("etatReglages").textContent = "Pas de réponse au scan."; }
+  $("scanner").disabled = false;
+};
+
+async function regler(cle, val) {
+  const r = await envoyer(`NH set ${cle} ${val}`, (l) => l.startsWith(`set ${cle}`) || l.startsWith("erreur"));
+  if (r.startsWith("erreur")) throw new Error(r.slice(7));
+}
+
+$("enregistrer").onclick = async () => {
+  const ssid = $("ssid").value.trim(), mdp = $("mdpWifi").value, code = $("code").value.trim();
+  const etat = $("etatReglages");
+  if (code && !/^\d{4,8}$/.test(code)) { etat.textContent = "Le code doit avoir 4 à 8 chiffres."; return; }
+  $("enregistrer").disabled = true;
+  try {
+    if (ssid) await regler("ssid", ssid);
+    if (mdp) await regler("mdp-wifi", mdp);
+    if (code) await regler("code", code);
+    $("mdpWifi").value = $("code").value = "";
+    if (ssid || mdp) {
+      etat.textContent = "Connexion au Wi-Fi…";
+      await envoyer("NH wifi-connecter", (l) => l.startsWith("wifi-connecter") || l.startsWith("erreur"));
+      const ok = await attendreWifi(30000);
+      etat.textContent = ok ? "Enregistré, Wi-Fi connecté." : "Enregistré, mais le Wi-Fi ne se connecte pas : vérifie le mot de passe.";
+    } else etat.textContent = "Enregistré.";
+  } catch (e) { etat.textContent = `Échec : ${e.message}`; }
+  $("enregistrer").disabled = false;
+  await lireInfo();
+};
+
+async function attendreWifi(ms) {
+  const fin = Date.now() + ms;
+  while (Date.now() < fin) {
+    await new Promise((r) => setTimeout(r, 2000));
+    try { if ((await envoyer("NH test wifi", (l) => l.startsWith("test wifi"))).includes(" OK")) return true; } catch {}
+  }
+  return false;
+}
+
+// ── 6. Réclamation ───────────────────────────────────────────────────────────
+$("reclamer").onclick = async () => {
+  const etat = $("etatReclamation");
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { etat.textContent = "Connexion Apple requise (étape 1)."; return; }
+  $("reclamer").disabled = true;
+  try {
+    const info = await envoyer("NH info", (l) => l.startsWith("info "));
+    const v = Object.fromEntries(info.slice(5).split(" ").map((x) => x.split("=")));
+    if (+v.iphones > 0) throw new Error("un iPhone est déjà appairé : le boîtier se gère dans l'app");
+    const cle = (await envoyer("NH cle", (l) => l.startsWith("cle "))).slice(4);
+    etat.textContent = "Création du compte du boîtier…";
+    const r = await fetch(`${SUPABASE}/functions/v1/home-reclamer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: ANON },
+      body: JSON.stringify({ materiel: v.mac, cle_publique: cle, produit: v.produit,
+        maison_nom: $("maisonNom").value.trim() || undefined, nom: $("boitierNom").value.trim() || undefined }),
+    });
+    const rep = await r.json();
+    if (!r.ok) throw new Error(rep.erreur || `erreur ${r.status}`);
+    etat.textContent = "Remise au boîtier…";
+    await regler("appareil", rep.appareil);
+    await regler("courriel", rep.courriel);
+    await regler("mdp-compte", rep.mdp_compte);
+    etat.textContent = "Réclamé. Connexion au nuage…";
+    const fin = Date.now() + 45000;
+    let ok = false;
+    while (!ok && Date.now() < fin) {
+      await new Promise((x) => setTimeout(x, 3000));
+      try { ok = (await envoyer("NH test nuage", (l) => l.startsWith("test nuage"))).includes(" OK"); } catch {}
+    }
+    etat.textContent = ok ? "Réclamé et connecté au nuage." : "Réclamé, mais pas encore connecté au nuage : vérifie le Wi-Fi, puis relance les tests.";
+  } catch (e) { etat.textContent = `Échec : ${e.message}`; }
+  $("reclamer").disabled = false;
+  await lireInfo();
+};
+
+// ── 7. Tests ─────────────────────────────────────────────────────────────────
+const TESTS = [
+  ["wifi", "Wi-Fi"],
+  ["centrale", () => ($("produit").value === "garage" ? "Ligne de la porte" : "Bus de la centrale")],
+  ["nuage", "Nuage"],
+];
+function dessinerTests() {
+  $("tests").innerHTML = TESTS.map(([id, nom]) =>
+    `<div class="test"><div class="pastille" id="p-${id}"></div><b>${typeof nom === "function" ? nom() : nom}</b><span id="r-${id}">pas encore lancé</span></div>`).join("");
+}
+$("tester").onclick = async () => {
+  $("tester").disabled = true;
+  dessinerTests();
+  for (const [id] of TESTS) {
+    $(`p-${id}`).className = "pastille encours";
+    let r;
+    try { r = await envoyer(`NH test ${id}`, (l) => l.startsWith(`test ${id}`) || l.startsWith("erreur")); }
+    catch { r = `test ${id} ECHEC pas de réponse`; }
+    const ok = / OK\b/.test(r);
+    $(`p-${id}`).className = `pastille ${ok ? "oui" : "non"}`;
+    $(`r-${id}`).textContent = r.replace(/^test \S+ (OK|ECHEC) ?/, "") || (ok ? "OK" : "échec");
+  }
+  $("tester").disabled = false;
+};
+$("produit").addEventListener("change", () => {
+  dessinerTests();
+  $("blocCode").hidden = $("produit").value === "garage";
+});
+dessinerTests();
+
+majSession();
+</script>
+</body>
+</html>
