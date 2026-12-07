@@ -21,19 +21,19 @@
   .logo { position:relative; width:var(--t,120px); aspect-ratio:1; border-radius:50%;
           background:conic-gradient(from 135deg, #5E636C, #F7F8FA, #9399A2, #262A31, #E1E4E8, #7A808A, #5E636C);
           box-shadow:0 20px 60px rgba(0,0,0,.6); flex:none; }
-  .logo::before { content:""; position:absolute; inset:4%; border-radius:50%;
-          background:radial-gradient(circle, rgba(61,107,255,.35), transparent 45%), #050608; }
-  .logo::after { content:""; position:absolute; inset:43%; border-radius:50%; background:var(--saphir);
-          box-shadow:0 0 calc(var(--t,120px) * .2) rgba(61,107,255,.8); }
+  .logo::before { content:""; position:absolute; inset:4.2%; border-radius:50%;
+          background:radial-gradient(circle, rgba(61,107,255,.28), transparent 42%), #050608; }
+  .logo::after { content:""; position:absolute; inset:45.8%; border-radius:50%; background:var(--saphir);
+          box-shadow:0 0 calc(var(--t,120px) * .07) var(--saphir); }
   .marque { font-weight:600; letter-spacing:.01em; } .marque i { font-style:normal; color:var(--saphir); }
   .etiquette { text-transform:uppercase; letter-spacing:.26em; font-size:10.5px; font-weight:500; color:var(--pale); }
 
   /* Accueil */
   #accueil { min-height:calc(100vh - 88px); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:22px; }
-  #accueil h1 { font-size:34px; margin:6px 0 0; }
+  .mot { font-weight:300; font-size:34px; letter-spacing:.29em; padding-left:.29em; }
   #accueil p { color:var(--pale); max-width:420px; margin:0; }
-  .apple { display:inline-flex; align-items:center; gap:10px; background:#fff; color:#000; border-radius:12px;
-           padding:13px 26px; font:600 16px -apple-system, sans-serif; min-width:280px; justify-content:center; }
+  .apple { display:inline-flex; align-items:center; gap:10px; background:#fff; color:#000; border-radius:999px;
+           padding:14px 28px; font:600 16px -apple-system, sans-serif; min-width:280px; justify-content:center; }
   .apple svg { width:17px; height:20px; }
   .pied { color:var(--pale); font-size:12px; }
 
@@ -45,7 +45,7 @@
   h2 { font-size:16px; font-weight:600; margin:0 0 14px; display:flex; gap:12px; align-items:center; }
   h2 .n { border:1px solid var(--filet); color:var(--saphir-clair); border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:12px; }
   button { background:linear-gradient(135deg, #2E54F0, #1530B8 60%, #0C1F8A); color:#fff; border:1px solid rgba(143,176,255,.25);
-           border-radius:12px; padding:10px 18px; font:600 14px inherit; cursor:pointer; }
+           border-radius:999px; padding:10px 18px; font:600 14px inherit; cursor:pointer; }
   button.second { background:var(--verre); color:var(--texte); border:1px solid var(--filet); }
   button:disabled { opacity:.35; cursor:default; }
   input, select { background:rgba(0,0,0,.35); color:var(--texte); border:1px solid var(--filet); border-radius:10px; padding:9px 10px; font:inherit; }
@@ -73,8 +73,8 @@
   <div id="accueil">
     <div class="logo" style="--t:132px"></div>
     <div>
-      <div class="etiquette">Mise en service</div>
-      <h1 class="marque">Nebula<i>:</i>Home</h1>
+      <div class="mot">NEBULA</div>
+      <div class="etiquette" style="margin-top:6px">Home · mise en service</div>
     </div>
     <p>Flash, réglages, réclamation et tests d'un boîtier, par le câble USB. Réservé à l'installateur.</p>
     <button id="apple" class="apple"><svg viewBox="0 0 17 20" fill="currentColor"><path d="M14.2 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.6 3c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.5 2.9-1.4z"/></svg>Se connecter avec Apple</button>
