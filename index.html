@@ -137,7 +137,6 @@ const SUPABASE = "https://qulxkvgxbusbaihvwbhr.supabase.co";
 // Clé publique (anon) : les droits viennent de RLS, rien de secret ici.
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1bHhrdmd4YnVzYmFpaHZ3YmhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNTcyNzcsImV4cCI6MjEwODYzMzI3N30.zM-2HxqyScGFI5yoQArqx2E-8eZtQjcnmmk48DOk5AQ";
 const FIRMWARE = `${SUPABASE}/storage/v1/object/public/home-firmware`;
-const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);  // essai sur ce Mac, sans Apple
 
 const sb = createClient(SUPABASE, ANON);
 const $ = (id) => document.getElementById(id);
@@ -150,10 +149,12 @@ if (!("serial" in navigator)) $("navigateur").hidden = false;
 // ── 1. Connexion ─────────────────────────────────────────────────────────────
 async function majSession() {
   const { data: { session } } = await sb.auth.getSession();
-  const connecte = !!session || LOCAL;
+  const connecte = !!session;
   $("apple").hidden = !!session;
   $("deconnexion").hidden = !session;
-  $("qui").textContent = session ? (session.user.email || "connecté") : (LOCAL ? "essai local, sans compte" : "");
+  $("qui").textContent = session ? (session.user.email || "connecté") : "Connexion requise pour continuer.";
+  // Sans connexion, rien d'autre n'est montré.
+  document.querySelectorAll("main > section:not(#s1)").forEach((x) => (x.hidden = !connecte));
   activer("s2", connecte); activer("s3", connecte);
   if (connecte) chargerManifeste();
 }
