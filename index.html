@@ -74,6 +74,21 @@
   table { width:100%; border-collapse:collapse; margin-top:12px; }
   td { padding:6px 0; border-bottom:1px solid var(--filet); } td:first-child { color:var(--pale); width:40%; }
   .oui { color:var(--ok); } .non { color:var(--mal); }
+  textarea { width:100%; background:var(--champ); color:var(--texte); border:1px solid var(--filet); border-radius:10px; padding:9px 10px; font:inherit; resize:vertical; }
+  /* Impression : le rapport seul, sur blanc. */
+  @media print {
+    @page { margin:16mm; }
+    body { background:#fff !important; color:#0A0C11; }
+    main { display:none !important; }
+    #imprime { display:block !important; }
+  }
+  #imprime { color:#0A0C11; font:12.5px/1.5 -apple-system, "Segoe UI", sans-serif; }
+  #imprime .tete { display:flex; align-items:center; gap:14px; border-bottom:1px solid #D3D7DD; padding-bottom:14px; margin-bottom:18px; }
+  #imprime .tete .logo { --coeur:#E9EBEE; box-shadow:0 6px 16px rgba(0,0,0,.18); }
+  #imprime .tete .mot { font-size:20px; } #imprime h2 { font-size:13px; margin:18px 0 6px; text-transform:uppercase; letter-spacing:.2em; color:#474D57; font-weight:500; }
+  #imprime table { width:100%; border-collapse:collapse; } #imprime td { padding:5px 0; border-bottom:1px solid #E3E6EA; }
+  #imprime td:first-child { color:#474D57; width:38%; } #imprime .ok { color:#1E8E4E; font-weight:600; } #imprime .ko { color:#C21F1F; font-weight:600; }
+  #imprime .pied { margin-top:28px; color:#474D57; font-size:11px; display:flex; justify-content:space-between; }
   pre { background:var(--console); border:1px solid var(--filet); border-radius:12px; padding:10px; height:200px; overflow:auto;
         font:12px/1.4 ui-monospace, Menlo, monospace; color:var(--console-texte); margin:12px 0 0; white-space:pre-wrap; }
 </style>
@@ -175,8 +190,20 @@
     <div class="rangee" style="margin-top:12px"><button id="tester">Lancer les tests</button></div>
     <p class="note">Le test du nuage exige un boîtier réclamé (étape 5) et connecté au Wi-Fi.</p>
   </section>
+
+  <section id="s7" class="inactif">
+    <h2><span class="n">7</span> Rapport</h2>
+    <label for="remarques">Remarques (emplacement du boîtier, câblage, ce qui reste à faire…)</label>
+    <textarea id="remarques" rows="3" maxlength="1000"></textarea>
+    <div class="rangee" style="margin-top:12px">
+      <button id="rapport">Enregistrer et imprimer le rapport</button>
+      <span id="etatRapport" class="note" style="margin:0"></span>
+    </div>
+    <p class="note">Une copie est gardée dans le nuage. Pour un PDF, choisis « Enregistrer au format PDF » dans la fenêtre d'impression.</p>
+  </section>
   </div>
 </main>
+<div id="imprime" hidden></div>
 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -191,6 +218,8 @@ const sb = createClient(SUPABASE, ANON);
 const $ = (id) => document.getElementById(id);
 const activer = (id, oui = true) => $(id).classList.toggle("inactif", !oui);
 
+// Ce que le rapport de mise en service reprendra.
+const R = { info: {}, wifi: null, maison: null, boitier: null, appareil: null, tests: {} };
 let port = null, manifeste = null, lecteur = null, tampon = "", attentes = [];
 
 if (!("serial" in navigator)) $("navigateur").hidden = false;
@@ -282,7 +311,7 @@ $("sansFlash").onclick = () => ouvrirConsole();
 async function ouvrirConsole() {
   await fermerConsole();
   await port.open({ baudRate: 115200 });
-  activer("s4"); activer("s5"); activer("s5b"); activer("s6");
+  activer("s4"); activer("s5"); activer("s5b"); activer("s6"); activer("s7");
   lire();
   await port.setSignals({ dataTerminalReady: false, requestToSend: true });
   await new Promise((r) => setTimeout(r, 120));
@@ -354,6 +383,7 @@ async function lireInfo() {
   try { r = await envoyer("NH info", (l) => l.startsWith("info ")); }
   catch { $("info").innerHTML = `<tr><td colspan="2" class="alerte">Le boîtier ne répond pas. Firmware sans console (publié avant la 0.3.37), ou console fermée : clique « Relire » après un appui court sur BOOT.</td></tr>`; return; }
   const v = Object.fromEntries(r.slice(5).split(" ").map((x) => x.split("=")));
+  R.info = v;
   const lignes = [
     ["Produit", v.produit], ["Firmware", v.version], ["Adresse MAC", v.mac],
     ["Wi-Fi réglé", v["wifi-regle"]], ["Code d'alarme réglé", v["code-regle"]], ["Compte (réclamé)", v.compte],
@@ -406,6 +436,7 @@ $("enregistrer").onclick = async () => {
       etat.textContent = "Connexion au Wi-Fi…";
       await envoyer("NH wifi-connecter", (l) => l.startsWith("wifi-connecter") || l.startsWith("erreur"));
       const ok = await attendreWifi(30000);
+      if (ssid) R.wifi = ssid;
       etat.textContent = ok ? "Enregistré, Wi-Fi connecté." : "Enregistré, mais le Wi-Fi ne se connecte pas : vérifie le mot de passe.";
     } else etat.textContent = "Enregistré.";
   } catch (e) { etat.textContent = `Échec : ${e.message}`; }
@@ -442,6 +473,7 @@ $("reclamer").onclick = async () => {
     });
     const rep = await r.json();
     if (!r.ok) throw new Error(rep.erreur || `erreur ${r.status}`);
+    Object.assign(R, { appareil: rep.appareil, maison: $("maisonNom").value.trim() || "Maison", boitier: $("boitierNom").value.trim() || "Boîtier" });
     etat.textContent = "Remise au boîtier…";
     await regler("appareil", rep.appareil);
     await regler("courriel", rep.courriel);
@@ -480,6 +512,7 @@ $("tester").onclick = async () => {
     const ok = / OK\b/.test(r);
     $(`p-${id}`).className = `pastille ${ok ? "oui" : "non"}`;
     $(`r-${id}`).textContent = r.replace(/^test \S+ (OK|ECHEC) ?/, "") || (ok ? "OK" : "échec");
+    R.tests[id] = { ok, detail: $(`r-${id}`).textContent, nom: $(`p-${id}`).nextElementSibling.textContent };
   }
   $("tester").disabled = false;
 };
@@ -488,6 +521,55 @@ $("produit").addEventListener("change", () => {
   $("blocCode").hidden = $("produit").value === "garage";
 });
 dessinerTests();
+
+// ── 7. Rapport ───────────────────────────────────────────────────────────────
+const echapper = (x) => String(x ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const NOMS_PRODUITS = { "alarme-dsc": "Alarme DSC (Keybus)", "alarme-vista": "Alarme Honeywell VISTA (ECP)", garage: "Porte de garage" };
+
+$("rapport").onclick = async () => {
+  const etat = $("etatRapport");
+  const i = R.info;
+  if (!i.mac) { etat.textContent = "Connecte d'abord la carte (étape 2)."; return; }
+  if (!Object.keys(R.tests).length) { etat.textContent = "Lance d'abord les tests (étape 6)."; return; }
+  $("rapport").disabled = true;
+  const { data: { session } } = await sb.auth.getSession();
+  const quand = new Date();
+  const ligne = {
+    appareil_id: R.appareil, materiel: i.mac, produit: i.produit, firmware: i.version, maison: R.maison, boitier: R.boitier,
+    wifi: R.wifi, rssi: R.info.rssi ? +R.info.rssi : null, code_regle: i["code-regle"] === "oui",
+    tests: Object.fromEntries(Object.entries(R.tests).map(([k, t]) => [k, { ok: t.ok, detail: t.detail }])),
+    remarques: $("remarques").value.trim() || null,
+  };
+  const { error } = await sb.from("home_mises_en_service").insert(ligne);
+  etat.textContent = error ? `Copie dans le nuage impossible (${error.message}) ; le rapport s'imprime quand même.` : "Copie gardée dans le nuage.";
+
+  const rangee = (k, x) => `<tr><td>${k}</td><td>${x}</td></tr>`;
+  $("imprime").innerHTML = `
+    <div class="tete"><div class="logo" style="--t:44px"></div>
+      <div style="flex:1"><div class="mot">NEBULA</div><div class="etiquette" style="color:#474D57">Home · rapport de mise en service</div></div>
+      <div style="text-align:right; color:#474D57">${quand.toLocaleDateString("fr-CA", { dateStyle: "long" })}<br>${quand.toLocaleTimeString("fr-CA", { timeStyle: "short" })}</div></div>
+    <h2>Boîtier</h2><table>
+      ${rangee("Produit", echapper(NOMS_PRODUITS[i.produit] || i.produit))}
+      ${rangee("Nom", echapper(R.boitier || "—"))}
+      ${rangee("Maison", echapper(R.maison || "—"))}
+      ${rangee("Adresse matérielle", echapper(i.mac.match(/../g).join(":")))}
+      ${rangee("Firmware", echapper(i.version))}
+      ${rangee("Réclamé dans le nuage", R.appareil || i.compte === "oui" ? "oui" : "non")}
+    </table>
+    <h2>Réglages</h2><table>
+      ${rangee("Réseau Wi-Fi", echapper(R.wifi || (i["wifi-regle"] === "oui" ? "réglé (nom non relu)" : "aucun")))}
+      ${rangee("Signal", i.rssi && i.rssi !== "0" ? `${echapper(i.rssi)} dBm` : "—")}
+      ${i.produit === "garage" ? "" : rangee("Code d'utilisateur de l'alarme", i["code-regle"] === "oui" ? "réglé" : "non réglé")}
+      ${rangee("iPhones appairés", echapper(i.iphones ?? "0"))}
+    </table>
+    <h2>Tests</h2><table>
+      ${Object.values(R.tests).map((t) => rangee(echapper(t.nom), `<span class="${t.ok ? "ok" : "ko"}">${t.ok ? "Réussi" : "Échec"}</span> ${echapper(t.detail === "OK" ? "" : t.detail)}`)).join("")}
+    </table>
+    ${ligne.remarques ? `<h2>Remarques</h2><p style="white-space:pre-wrap">${echapper(ligne.remarques)}</p>` : ""}
+    <div class="pied"><span>Installateur : ${echapper(session?.user.email || "")}</span><span>Nebula:Home</span></div>`;
+  window.print();
+  $("rapport").disabled = false;
+};
 
 majSession();
 </script>
