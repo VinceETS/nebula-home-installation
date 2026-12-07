@@ -310,6 +310,7 @@ $("sansFlash").onclick = () => ouvrirConsole();
 // puce en reset sur les cartes à reset automatique ; on les relâche nous-mêmes.
 async function ouvrirConsole() {
   await fermerConsole();
+  Object.assign(R, { info: {}, wifi: null, maison: null, boitier: null, appareil: null, tests: {} });  // autre carte, peut-être
   await port.open({ baudRate: 115200 });
   activer("s4"); activer("s5"); activer("s5b"); activer("s6"); activer("s7");
   lire();
@@ -384,6 +385,7 @@ async function lireInfo() {
   catch { $("info").innerHTML = `<tr><td colspan="2" class="alerte">Le boîtier ne répond pas. Firmware sans console (publié avant la 0.3.37), ou console fermée : clique « Relire » après un appui court sur BOOT.</td></tr>`; return; }
   const v = Object.fromEntries(r.slice(5).split(" ").map((x) => x.split("=")));
   R.info = v;
+  completerRapport(v);
   const lignes = [
     ["Produit", v.produit], ["Firmware", v.version], ["Adresse MAC", v.mac],
     ["Wi-Fi réglé", v["wifi-regle"]], ["Code d'alarme réglé", v["code-regle"]], ["Compte (réclamé)", v.compte],
@@ -395,6 +397,26 @@ async function lireInfo() {
     $("info").innerHTML += `<tr><td colspan="2" class="alerte">Ce boîtier est un ${v.produit}, pas le produit choisi.</td></tr>`;
 }
 $("lireInfo").onclick = lireInfo;
+
+// Ce qui a pu être réglé lors d'une séance précédente : le nom du réseau (console,
+// firmware 0.3.39 et plus) et, si le boîtier est réclamé, sa maison et son nom (Supabase).
+async function completerRapport(v) {
+  if (v["wifi-regle"] === "oui" && !R.wifi) {
+    try { R.wifi = (await envoyer("NH wifi-nom", (l) => l.startsWith("wifi-nom") || l.startsWith("erreur"), 2000)).replace(/^wifi-nom ?/, "") || null; }
+    catch {}
+    if (R.wifi?.startsWith("erreur")) R.wifi = null;
+  }
+  if (v.compte === "oui" && v.mac) {
+    const { data } = await sb.from("home_appareils").select("id, nom, home_maisons(nom)")
+      .eq("materiel", v.mac).order("vu", { ascending: false, nullsFirst: false }).limit(1);
+    const a = data?.[0];
+    if (a) {
+      R.appareil ??= a.id;
+      R.boitier ??= a.nom;
+      R.maison ??= a.home_maisons?.nom ?? null;
+    }
+  }
+}
 
 // ── 5. Réglages ──────────────────────────────────────────────────────────────
 $("scanner").onclick = async () => {
