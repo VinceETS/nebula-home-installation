@@ -265,7 +265,8 @@ $("flasher").onclick = async () => {
     $("etatFlash").textContent = `Flashé : ${manifeste.produit} ${manifeste.version}.`;
     await ouvrirConsole();
   } catch (e) {
-    $("etatFlash").innerHTML = `<span class="alerte">Échec : ${e.message || e}</span>`;
+    const occupe = /open serial port|already open/i.test(e.message || "");
+    $("etatFlash").innerHTML = `<span class="alerte">Échec : ${occupe ? "le port USB est déjà ouvert par un autre onglet ou un autre programme (Nébula, moniteur série…). Ferme-le, puis réessaie." : e.message || e}</span>`;
     try { await port.close(); } catch {}
   }
   majBoutons();
